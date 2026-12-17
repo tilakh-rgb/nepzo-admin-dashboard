@@ -1,0 +1,317 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEPZO Admin | Products</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--green:#0c831f;--bg:#f5f7f5;--text:#18231a}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:var(--green);color:white;padding:20px}
+header h1{margin:0 0 6px}
+header p{margin:0}
+main{max-width:1100px;margin:24px auto;padding:0 16px}
+.card{background:white;border-radius:12px;padding:20px;margin-bottom:20px;box-shadow:0 2px 10px #0000000a}
+h2{margin-top:0}
+input,select,button{font:inherit;padding:11px;border:1px solid #d7ded7;border-radius:7px}
+input,select{width:100%;margin:5px 0 12px}
+button{cursor:pointer;background:var(--green);color:white;border:0;font-weight:bold}
+button.secondary{background:#edf5ed;color:var(--green)}
+button.danger{background:#b42318}
+button:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+#message{padding:12px;border-radius:7px;display:none;margin-bottom:15px}
+#products{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #eee}
+th{background:#f4f7f4}
+.small{font-size:13px;color:#667166}
+#dashboard{display:none}
+@media(max-width:600px){.grid{grid-template-columns:1fr}main{padding:0 10px}.card{padding:15px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>NEPZO Admin</h1>
+  <p>Product Management · Nepal</p>
+</header>
+
+<main>
+  <div id="message" role="status"></div>
+
+  <section class="card" id="login">
+    <h2>Admin sign in</h2>
+    <p class="small">Sign in with an existing Supabase Auth account authorized to manage products.</p>
+    <form id="loginForm">
+      <label>Email</label>
+      <input id="email" type="email" required autocomplete="username">
+      <label>Password</label>
+      <input id="password" type="password" required autocomplete="current-password">
+      <button type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <section id="dashboard">
+    <div class="card">
+      <div class="actions" style="justify-content:space-between;align-items:center">
+        <h2>Products</h2>
+        <button id="logout" class="secondary">Sign out</button>
+      </div>
+      <p class="small">Changes are subject to your Supabase database permissions.</p>
+      <button id="refresh" class="secondary">Refresh products</button>
+    </div>
+
+    <div class="card">
+      <h2 id="formTitle">Add product</h2>
+      <form id="productForm">
+        <input id="productId" type="hidden">
+        <div class="grid">
+          <div>
+            <label>Product name *</label>
+            <input id="name" required maxlength="200">
+          </div>
+          <div>
+            <label>Category</label>
+            <input id="category" placeholder="Electronics, Fashion...">
+          </div>
+          <div>
+            <label>Price (NPR) *</label>
+            <input id="price" type="number" min="0" step="0.01" required>
+          </div>
+          <div>
+            <label>Product image URL</label>
+            <input id="imageUrl" type="url" placeholder="https://...">
+          </div>
+        </div>
+        <label>Status</label>
+        <select id="status">
+          <option value="active">Active — visible on website</option>
+          <option value="inactive">Inactive — hidden if website filters active products</option>
+        </select>
+        <div class="actions">
+          <button type="submit" id="saveButton">Save product</button>
+          <button type="button" id="cancelEdit" class="secondary">Clear form</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Product list</h2>
+      <input id="search" placeholder="Search products by name or category...">
+      <div id="products">Loading products...</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://cxstasphtdbxsuccmtzi.supabase.co";
+const SUPABASE_KEY = "sb_publishable_vMDpnglveAxIvlRSTuePjg_mFj87Eg0";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let allProducts = [];
+let busy = false;
+
+const $ = id => document.getElementById(id);
+
+function message(text, error = false) {
+  const el = $("message");
+  el.textContent = text;
+  el.style.display = "block";
+  el.style.background = error ? "#feeceb" : "#e8f5e9";
+  el.style.color = error ? "#a11" : "#176329";
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  })[c]);
+}
+
+function formatPrice(value) {
+  return "Rs. " + Number(value || 0).toLocaleString("en-NP");
+}
+
+function setBusy(value) {
+  busy = value;
+  $("saveButton").disabled = value;
+}
+
+async function loadProducts() {
+  $("products").textContent = "Loading products...";
+  const {data, error} = await db.from("products")
+    .select("id,name,category,price,image_url,status");
+
+  if (error) {
+    $("products").textContent = "Could not load products.";
+    message("Supabase error: " + error.message, true);
+    return;
+  }
+
+  allProducts = data || [];
+  renderProducts();
+}
+
+function renderProducts() {
+  const q = $("search").value.trim().toLowerCase();
+  const rows = allProducts.filter(p =>
+    String(p.name || "").toLowerCase().includes(q) ||
+    String(p.category || "").toLowerCase().includes(q)
+  );
+
+  if (!rows.length) {
+    $("products").textContent = allProducts.length
+      ? "No matching products." : "No products found.";
+    return;
+  }
+
+  $("products").innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Name</th><th>Category</th><th>Price</th>
+        <th>Status</th><th>Actions</th>
+      </tr></thead>
+      <tbody>${rows.map(p => `
+        <tr>
+          <td>${escapeHTML(p.name)}</td>
+          <td>${escapeHTML(p.category || "—")}</td>
+          <td>${escapeHTML(formatPrice(p.price))}</td>
+          <td>${escapeHTML(p.status || "—")}</td>
+          <td><div class="actions">
+            <button class="secondary" data-edit="${escapeHTML(p.id)}">Edit</button>
+            <button class="danger" data-delete="${escapeHTML(p.id)}">Delete</button>
+          </div></td>
+        </tr>`).join("")}
+      </tbody>
+    </table>`;
+}
+
+function clearForm() {
+  $("productForm").reset();
+  $("productId").value = "";
+  $("formTitle").textContent = "Add product";
+  $("saveButton").textContent = "Save product";
+}
+
+function editProduct(id) {
+  const p = allProducts.find(item => String(item.id) === String(id));
+  if (!p) return;
+  $("productId").value = p.id;
+  $("name").value = p.name || "";
+  $("category").value = p.category || "";
+  $("price").value = p.price ?? "";
+  $("imageUrl").value = p.image_url || "";
+  $("status").value = p.status || "active";
+  $("formTitle").textContent = "Edit product";
+  $("saveButton").textContent = "Update product";
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const {error} = await db.auth.signInWithPassword({
+    email: $("email").value.trim(),
+    password: $("password").value
+  });
+  if (error) {
+    message("Sign-in failed: " + error.message, true);
+    return;
+  }
+  await showDashboard();
+});
+
+async function showDashboard() {
+  const {data: {session}} = await db.auth.getSession();
+  $("login").style.display = session ? "none" : "block";
+  $("dashboard").style.display = session ? "block" : "none";
+  if (session) await loadProducts();
+}
+
+$("productForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (busy) return;
+  setBusy(true);
+
+  try {
+    const id = $("productId").value;
+    const product = {
+      name: $("name").value.trim(),
+      category: $("category").value.trim() || null,
+      price: Number($("price").value),
+      image_url: $("imageUrl").value.trim() || null,
+      status: $("status").value
+    };
+
+    if (!product.name || !Number.isFinite(product.price) || product.price < 0) {
+      message("Enter a product name and a valid price.", true);
+      return;
+    }
+
+    // Never send secret/service-role keys from this page.
+    // Supabase RLS must authorize this user's write access.
+    const result = id
+      ? await db.from("products").update(product).eq("id", id).select()
+      : await db.from("products").insert({
+          id: crypto.randomUUID(), ...product
+        }).select();
+
+    if (result.error) {
+      message("Save failed: " + result.error.message +
+        ". Check your table columns and Supabase RLS policies.", true);
+      return;
+    }
+
+    clearForm();
+    message(id ? "Product updated." : "Product added.");
+    await loadProducts();
+  } finally {
+    setBusy(false);
+  }
+});
+
+$("products").addEventListener("click", async e => {
+  const editId = e.target.dataset.edit;
+  const deleteId = e.target.dataset.delete;
+
+  if (editId) editProduct(editId);
+
+  if (deleteId) {
+    const p = allProducts.find(item => String(item.id) === String(deleteId));
+    if (!p || !confirm(`Delete "${p.name}"? This cannot be undone.`)) return;
+
+    const {error} = await db.from("products").delete().eq("id", deleteId);
+    if (error) {
+      message("Delete failed: " + error.message, true);
+      return;
+    }
+    message("Product deleted.");
+    await loadProducts();
+  }
+});
+
+$("cancelEdit").addEventListener("click", clearForm);
+$("refresh").addEventListener("click", loadProducts);
+$("search").addEventListener("input", renderProducts);
+
+$("logout").addEventListener("click", async () => {
+  const {error} = await db.auth.signOut();
+  if (error) {
+    message("Sign-out failed: " + error.message, true);
+    return;
+  }
+  clearForm();
+  await showDashboard();
+});
+
+db.auth.onAuthStateChange(() => {
+  setTimeout(() => showDashboard(), 0);
+});
+
+showDashboard();
+</script>
+</body>
+</html>
