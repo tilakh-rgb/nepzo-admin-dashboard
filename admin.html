@@ -4,314 +4,783 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NEPZO Admin | Products</title>
+<meta name="theme-color" content="#0c831f">
+<title>NEPZO | Admin Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-:root{--green:#0c831f;--bg:#f5f7f5;--text:#18231a}
+:root {
+  --green:#0c831f;
+  --dark:#086719;
+  --soft:#eaf7e9;
+  --ink:#17221a;
+  --muted:#68766b;
+  --line:#e4ebe3;
+  --bg:#f5f8f3;
+  --red:#b42318;
+  font-family:Inter,Arial,sans-serif;
+}
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
-header{background:var(--green);color:white;padding:20px}
-header h1{margin:0 0 6px}
-header p{margin:0}
-main{max-width:1100px;margin:24px auto;padding:0 16px}
-.card{background:white;border-radius:12px;padding:20px;margin-bottom:20px;box-shadow:0 2px 10px #0000000a}
-h2{margin-top:0}
-input,select,button{font:inherit;padding:11px;border:1px solid #d7ded7;border-radius:7px}
-input,select{width:100%;margin:5px 0 12px}
-button{cursor:pointer;background:var(--green);color:white;border:0;font-weight:bold}
-button.secondary{background:#edf5ed;color:var(--green)}
-button.danger{background:#b42318}
-button:disabled{opacity:.5;cursor:not-allowed}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
-#message{padding:12px;border-radius:7px;display:none;margin-bottom:15px}
-#products{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:650px}
-th,td{text-align:left;padding:12px;border-bottom:1px solid #eee}
-th{background:#f4f7f4}
-.small{font-size:13px;color:#667166}
-#dashboard{display:none}
-@media(max-width:600px){.grid{grid-template-columns:1fr}main{padding:0 10px}.card{padding:15px}}
+body{margin:0;background:var(--bg);color:var(--ink)}
+button,input,select{font:inherit}
+button{cursor:pointer}
+
+.topbar{
+ background:white;
+ border-bottom:1px solid var(--line);
+ position:sticky;top:0;z-index:5
+}
+.topbar-inner{
+ max-width:1220px;margin:auto;padding:15px 22px;
+ display:flex;align-items:center;justify-content:space-between;
+}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{
+ width:45px;height:45px;border-radius:15px;
+ background:linear-gradient(145deg,#16a334,#08731a);
+ display:grid;place-items:center;color:white;
+ font-size:25px;font-weight:900
+}
+.brand h1{font-size:20px;margin:0}
+.brand p{margin:4px 0 0;color:var(--muted);font-size:12px}
+
+main{max-width:1220px;margin:28px auto;padding:0 22px 55px}
+
+.hero{
+ display:grid;grid-template-columns:1.2fr .8fr;
+ align-items:center;gap:20px;padding:30px 34px;
+ margin-bottom:22px;border:1px solid #e3efd9;
+ border-radius:25px;
+ background:linear-gradient(115deg,#fffef2,#f6fce9,#e3f7d5);
+ box-shadow:0 12px 34px #16371a0b
+}
+.eyebrow{
+ color:var(--green);font-size:12px;
+ font-weight:800;letter-spacing:.08em
+}
+.hero h2{
+ font-size:clamp(27px,4vw,43px);
+ line-height:1.08;margin:11px 0
+}
+.hero p{color:#586459;line-height:1.6}
+.hero-art{font-size:95px;text-align:center}
+
+.card{
+ background:white;border:1px solid var(--line);
+ border-radius:21px;padding:24px;margin-bottom:20px;
+ box-shadow:0 12px 34px #16371a0b
+}
+.card-head{
+ display:flex;align-items:center;
+ justify-content:space-between;gap:16px;margin-bottom:18px
+}
+h2{margin:0;font-size:21px}
+.sub{color:var(--muted);font-size:13px;line-height:1.5}
+
+.toolbar,.actions{
+ display:flex;align-items:center;gap:10px;flex-wrap:wrap
+}
+.toolbar{justify-content:space-between}
+
+.btn{
+ border:0;border-radius:12px;padding:12px 17px;
+ background:var(--green);color:white;font-weight:800;
+ transition:.18s
+}
+.btn:hover{background:var(--dark);transform:translateY(-1px)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn-soft{background:var(--soft);color:var(--green)}
+.btn-soft:hover{background:#dff1dc;color:var(--dark)}
+.btn-danger{background:#fff0ee;color:var(--red)}
+.btn-small{padding:8px 11px;border-radius:9px;font-size:12px}
+
+.stats{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:13px;margin-bottom:20px
+}
+.stat{
+ padding:18px;border-radius:17px;
+ border:1px solid var(--line);
+ background:linear-gradient(145deg,#fff,#f8fcf6)
+}
+.stat-label{font-size:12px;color:var(--muted);font-weight:700}
+.stat-value{font-size:29px;font-weight:850;margin-top:8px}
+
+label{display:block;font-size:13px;font-weight:750;margin-bottom:7px}
+input,select{
+ width:100%;border:1px solid #d9e3d8;
+ border-radius:12px;background:white;
+ padding:13px 14px;color:var(--ink);outline:none
+}
+input:focus,select:focus{
+ border-color:#55ad5e;
+ box-shadow:0 0 0 4px #0c831f12
+}
+.field{min-width:0}
+.form-grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:17px 18px
+}
+.field-help{font-size:11px;color:var(--muted);margin-top:6px}
+.form-actions{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap}
+
+.notice{
+ display:none;margin-bottom:18px;padding:13px 15px;
+ border-radius:12px;font-size:13px;font-weight:650;
+ overflow-wrap:anywhere
+}
+.notice.success{display:block;background:#e8f7e8;color:#176329}
+.notice.error{display:block;background:#fff0ee;color:#a1261c}
+.notice.info{display:block;background:#eef5ff;color:#214e91}
+
+.login-card{max-width:470px;margin:70px auto}
+.login-mark{
+ width:56px;height:56px;border-radius:18px;
+ background:var(--soft);display:grid;place-items:center;
+ font-size:29px;margin-bottom:17px
+}
+.login-card .btn{width:100%;margin-top:18px}
+
+.table-tools{display:flex;gap:12px;margin:18px 0}
+.search{flex:1;min-width:200px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{width:100%;min-width:760px;border-collapse:collapse}
+th,td{
+ text-align:left;padding:13px 14px;
+ border-bottom:1px solid #edf1ec;font-size:13px
+}
+th{
+ background:#f7faf5;color:#637064;
+ font-size:11px;text-transform:uppercase
+}
+.product-thumb{
+ width:48px;height:48px;border-radius:11px;
+ object-fit:cover;background:#f0f4ed
+}
+.product-name{font-weight:800}
+.pill{
+ display:inline-block;padding:5px 9px;
+ border-radius:30px;font-size:11px;font-weight:800;
+ background:#e6f6e6;color:#18702a
+}
+.pill.inactive{background:#f0f2f0;color:#657066}
+.empty{padding:35px;text-align:center;color:var(--muted)}
+.footer{text-align:center;color:#849085;font-size:11px;padding:10px}
+#dashboard,#login{display:none}
+
+@media(max-width:720px){
+ main{margin:16px auto;padding:0 12px 35px}
+ .hero{grid-template-columns:1fr;padding:23px 21px}
+ .hero-art{display:none}
+ .card{padding:18px}
+ .stats{gap:8px}
+ .stat{padding:13px}
+ .stat-value{font-size:23px}
+ .form-grid{grid-template-columns:1fr}
+ .toolbar{align-items:flex-start}
+}
+@media(max-width:420px){
+ .stats{grid-template-columns:1fr}
+ .stat{display:flex;justify-content:space-between;align-items:center}
+ .stat-value{margin:0}
+}
 </style>
 </head>
+
 <body>
-<header>
-  <h1>NEPZO Admin</h1>
-  <p>Product Management · Nepal</p>
+
+<header class="topbar">
+ <div class="topbar-inner">
+  <div class="brand">
+   <div class="brand-mark">N</div>
+   <div>
+    <h1>NEPZO Admin</h1>
+    <p>Fresh finds. Fast delivery. Nepal.</p>
+   </div>
+  </div>
+  <strong style="font-size:12px;color:#68766b">STORE MANAGEMENT</strong>
+ </div>
 </header>
 
 <main>
-  <div id="message" role="status"></div>
 
-  <section class="card" id="login">
-    <h2>Admin sign in</h2>
-    <p class="small">Sign in with an existing Supabase Auth account authorized to manage products.</p>
-    <form id="loginForm">
-      <label>Email</label>
-      <input id="email" type="email" required autocomplete="username">
-      <label>Password</label>
-      <input id="password" type="password" required autocomplete="current-password">
-      <button type="submit">Sign in</button>
-    </form>
-  </section>
+<div id="message" class="notice" role="status"></div>
 
-  <section id="dashboard">
-    <div class="card">
-      <div class="actions" style="justify-content:space-between;align-items:center">
-        <h2>Products</h2>
-        <button id="logout" class="secondary">Sign out</button>
-      </div>
-      <p class="small">Changes are subject to your Supabase database permissions.</p>
-      <button id="refresh" class="secondary">Refresh products</button>
+<!-- LOGIN -->
+<section id="login" class="card login-card">
+ <div class="login-mark">🛒</div>
+ <div class="eyebrow">WELCOME BACK</div>
+ <h2 style="margin-top:8px">Sign in to NEPZO</h2>
+ <p class="sub">Manage your products and store.</p>
+
+ <form id="loginForm">
+  <label>Email address</label>
+  <input id="email" type="email" required autocomplete="username">
+
+  <label style="margin-top:15px">Password</label>
+  <input id="password" type="password" required autocomplete="current-password">
+
+  <button class="btn" id="loginButton" type="submit">
+   Sign in to dashboard
+  </button>
+ </form>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+
+ <div class="hero">
+  <div>
+   <div class="eyebrow">✦ NEPZO STORE CONTROL CENTRE</div>
+   <h2>Everything fresh.<br>Everything in control.</h2>
+   <p>Manage your product catalogue, update prices and keep your NEPZO store ready for customers.</p>
+  </div>
+  <div class="hero-art">🧺</div>
+ </div>
+
+ <div class="card">
+  <div class="toolbar">
+   <div>
+    <div class="eyebrow">YOUR WORKSPACE</div>
+    <h2 style="margin-top:5px">Products overview</h2>
+    <p class="sub" id="signedInUser">Signed in</p>
+   </div>
+   <div class="actions">
+    <button class="btn btn-soft" id="refreshButton">↻ Refresh</button>
+    <button class="btn btn-soft" id="logoutButton">Sign out</button>
+   </div>
+  </div>
+ </div>
+
+ <div class="stats">
+  <div class="stat">
+   <div class="stat-label">● Total products</div>
+   <div class="stat-value" id="productCount">—</div>
+  </div>
+  <div class="stat">
+   <div class="stat-label">● Active products</div>
+   <div class="stat-value" id="activeCount">—</div>
+  </div>
+  <div class="stat">
+   <div class="stat-label">● Inactive products</div>
+   <div class="stat-value" id="inactiveCount">—</div>
+  </div>
+ </div>
+
+ <!-- ADD PRODUCT -->
+ <section class="card" id="productEditor">
+  <div class="card-head">
+   <div>
+    <div class="eyebrow">CATALOGUE EDITOR</div>
+    <h2 id="formTitle" style="margin-top:5px">＋ Add a product</h2>
+    <p class="sub">Add product details for your customers.</p>
+   </div>
+  </div>
+
+  <form id="productForm">
+   <input id="productId" type="hidden">
+
+   <div class="form-grid">
+    <div class="field">
+     <label>Product name *</label>
+     <input id="name" maxlength="200" required placeholder="e.g. Fresh red apples">
     </div>
 
-    <div class="card">
-      <h2 id="formTitle">Add product</h2>
-      <form id="productForm">
-        <input id="productId" type="hidden">
-        <div class="grid">
-          <div>
-            <label>Product name *</label>
-            <input id="name" required maxlength="200">
-          </div>
-          <div>
-            <label>Category</label>
-            <input id="category" placeholder="Electronics, Fashion...">
-          </div>
-          <div>
-            <label>Price (NPR) *</label>
-            <input id="price" type="number" min="0" step="0.01" required>
-          </div>
-          <div>
-            <label>Product image URL</label>
-            <input id="imageUrl" type="url" placeholder="https://...">
-          </div>
-        </div>
-        <label>Status</label>
-        <select id="status">
-          <option value="active">Active — visible on website</option>
-          <option value="inactive">Inactive — hidden if website filters active products</option>
-        </select>
-        <div class="actions">
-          <button type="submit" id="saveButton">Save product</button>
-          <button type="button" id="cancelEdit" class="secondary">Clear form</button>
-        </div>
-      </form>
+    <div class="field">
+     <label>Category</label>
+     <input id="category" maxlength="120" placeholder="e.g. Fruits & vegetables">
     </div>
 
-    <div class="card">
-      <h2>Product list</h2>
-      <input id="search" placeholder="Search products by name or category...">
-      <div id="products">Loading products...</div>
+    <div class="field">
+     <label>Selling price (NPR) *</label>
+     <input id="price" type="number" min="0" step="0.01" required placeholder="250">
     </div>
-  </section>
+
+    <div class="field">
+     <label>Product image URL</label>
+     <input id="imageUrl" type="url" placeholder="https://example.com/image.jpg">
+     <div class="field-help">Use a public image URL.</div>
+     <div style="margin-top:10px">
+      <img id="imagePreview" style="width:85px;height:85px;object-fit:cover;border-radius:12px;display:none" alt="Preview">
+     </div>
+    </div>
+
+    <div class="field">
+     <label>Product visibility</label>
+     <select id="status">
+      <option value="active">Active — visible to customers</option>
+      <option value="inactive">Inactive — hidden from store</option>
+     </select>
+    </div>
+   </div>
+
+   <div class="form-actions">
+    <button class="btn" id="saveButton" type="submit">＋ Save product</button>
+    <button class="btn btn-soft" id="cancelButton" type="button">Clear form</button>
+   </div>
+  </form>
+ </section>
+
+ <!-- PRODUCT LIST -->
+ <section class="card">
+  <div class="eyebrow">YOUR INVENTORY</div>
+  <h2 style="margin-top:5px">Product list</h2>
+  <p class="sub">Search, edit or remove products.</p>
+
+  <div class="table-tools">
+   <input class="search" id="search" type="search" placeholder="Search products...">
+   <select id="statusFilter" style="max-width:175px">
+    <option value="all">All statuses</option>
+    <option value="active">Active only</option>
+    <option value="inactive">Inactive only</option>
+   </select>
+  </div>
+
+  <div id="products">
+   <div class="empty">Sign in to load products.</div>
+  </div>
+ </section>
+
+</section>
+
+<footer class="footer">NEPZO · Admin Dashboard · Nepal</footer>
 </main>
 
 <script>
+"use strict";
+
+// SUPABASE CONNECTION
 const SUPABASE_URL = "https://cxstasphtdbxsuccmtzi.supabase.co";
 const SUPABASE_KEY = "sb_publishable_vMDpnglveAxIvlRSTuePjg_mFj87Eg0";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-let allProducts = [];
-let busy = false;
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
 
 const $ = id => document.getElementById(id);
 
-function message(text, error = false) {
-  const el = $("message");
-  el.textContent = text;
-  el.style.display = "block";
-  el.style.background = error ? "#feeceb" : "#e8f5e9";
-  el.style.color = error ? "#a11" : "#176329";
-  window.scrollTo({top: 0, behavior: "smooth"});
+let allProducts = [];
+let currentUser = null;
+let busy = false;
+
+// NOTIFICATIONS
+function showMessage(text,type="info"){
+ const el=$("message");
+ el.textContent=text;
+ el.className="notice "+type;
+ window.scrollTo({top:0,behavior:"smooth"});
 }
 
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
-  })[c]);
+function clearMessage(){
+ $("message").textContent="";
+ $("message").className="notice";
 }
 
-function formatPrice(value) {
-  return "Rs. " + Number(value || 0).toLocaleString("en-NP");
+function escapeHTML(value){
+ return String(value ?? "").replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ })[c]);
 }
 
-function setBusy(value) {
-  busy = value;
-  $("saveButton").disabled = value;
+function money(value){
+ return "Rs. "+Number(value||0).toLocaleString("en-NP",{
+  maximumFractionDigits:2
+ });
 }
 
-async function loadProducts() {
-  $("products").textContent = "Loading products...";
-  const {data, error} = await db.from("products")
-    .select("id,name,category,price,image_url,status");
+function setBusy(value){
+ busy=value;
+ ["saveButton","loginButton","refreshButton"].forEach(id=>{
+  if($(id)) $(id).disabled=value;
+ });
+}
 
-  if (error) {
-    $("products").textContent = "Could not load products.";
-    message("Supabase error: " + error.message, true);
-    return;
+// STATISTICS
+function updateStats(){
+ $("productCount").textContent=allProducts.length;
+ $("activeCount").textContent=
+  allProducts.filter(p=>p.status==="active").length;
+ $("inactiveCount").textContent=
+  allProducts.filter(p=>p.status==="inactive").length;
+}
+
+// IMAGE PREVIEW
+function updateImagePreview(){
+ const url=$("imageUrl").value.trim();
+ const preview=$("imagePreview");
+
+ if(/^https?:\/\//i.test(url)){
+  preview.src=url;
+  preview.style.display="block";
+  preview.onerror=()=>{
+   preview.style.display="none";
+  };
+ }else{
+  preview.removeAttribute("src");
+  preview.style.display="none";
+ }
+}
+
+// LOAD PRODUCTS
+async function loadProducts(){
+ $("products").innerHTML=
+  '<div class="empty">Loading products...</div>';
+
+ try{
+  const {data,error}=await db
+   .from("products")
+   .select("id,name,category,price,image_url,status")
+   .order("name",{ascending:true});
+
+  if(error) throw error;
+
+  allProducts=data||[];
+  updateStats();
+  renderProducts();
+
+ }catch(error){
+  $("products").innerHTML=
+   '<div class="empty">Could not load products.</div>';
+
+  showMessage(
+   "Supabase error: "+error.message,
+   "error"
+  );
+ }
+}
+
+// DISPLAY PRODUCTS
+function renderProducts(){
+ const q=$("search").value.trim().toLowerCase();
+ const status=$("statusFilter").value;
+
+ const rows=allProducts.filter(p=>
+  (
+   String(p.name||"").toLowerCase().includes(q) ||
+   String(p.category||"").toLowerCase().includes(q)
+  ) &&
+  (status==="all" || p.status===status)
+ );
+
+ if(!rows.length){
+  $("products").innerHTML=
+   '<div class="empty">No matching products found.</div>';
+  return;
+ }
+
+ $("products").innerHTML=`
+ <div class="table-wrap">
+ <table>
+ <thead>
+ <tr>
+  <th>Image</th>
+  <th>Product</th>
+  <th>Category</th>
+  <th>Price</th>
+  <th>Status</th>
+  <th>Actions</th>
+ </tr>
+ </thead>
+ <tbody>
+ ${rows.map(p=>{
+  const img=/^https?:\/\//i.test(String(p.image_url||""))
+   ? p.image_url : "";
+
+  return `
+  <tr>
+   <td>
+    ${img
+     ? `<img class="product-thumb" src="${escapeHTML(img)}" alt="" loading="lazy">`
+     : "🛍️"}
+   </td>
+   <td><span class="product-name">${escapeHTML(p.name)}</span></td>
+   <td>${escapeHTML(p.category||"—")}</td>
+   <td><strong>${escapeHTML(money(p.price))}</strong></td>
+   <td>
+    <span class="pill ${p.status==="inactive"?"inactive":""}">
+     ${escapeHTML(p.status||"unknown")}
+    </span>
+   </td>
+   <td>
+    <div class="actions">
+     <button class="btn btn-soft btn-small"
+      data-edit="${escapeHTML(p.id)}">Edit</button>
+     <button class="btn btn-danger btn-small"
+      data-delete="${escapeHTML(p.id)}">Delete</button>
+    </div>
+   </td>
+  </tr>`;
+ }).join("")}
+ </tbody>
+ </table>
+ </div>`;
+}
+
+// CLEAR FORM
+function resetForm(){
+ $("productForm").reset();
+ $("productId").value="";
+ $("formTitle").textContent="＋ Add a product";
+ $("saveButton").textContent="＋ Save product";
+ updateImagePreview();
+}
+
+// EDIT PRODUCT
+function editProduct(id){
+ const p=allProducts.find(
+  item=>String(item.id)===String(id)
+ );
+
+ if(!p) return;
+
+ $("productId").value=p.id;
+ $("name").value=p.name||"";
+ $("category").value=p.category||"";
+ $("price").value=p.price??"";
+ $("imageUrl").value=p.image_url||"";
+ $("status").value=p.status||"active";
+
+ $("formTitle").textContent="✎ Edit product";
+ $("saveButton").textContent="Update product";
+
+ updateImagePreview();
+
+ $("productEditor").scrollIntoView({
+  behavior:"smooth",
+  block:"start"
+ });
+}
+
+// AUTHENTICATION
+async function showDashboard(){
+ try{
+  const {data,error}=await db.auth.getSession();
+
+  if(error) throw error;
+
+  const session=data.session;
+  currentUser=session?session.user:null;
+
+  $("login").style.display=session?"none":"block";
+  $("dashboard").style.display=session?"block":"none";
+
+  if(session){
+   $("signedInUser").textContent=
+    "Signed in as "+(currentUser.email||"admin");
+
+   await loadProducts();
+  }else{
+   allProducts=[];
+   updateStats();
   }
 
-  allProducts = data || [];
-  renderProducts();
+ }catch(error){
+  showMessage(
+   "Authentication error: "+error.message,
+   "error"
+  );
+ }
 }
 
-function renderProducts() {
-  const q = $("search").value.trim().toLowerCase();
-  const rows = allProducts.filter(p =>
-    String(p.name || "").toLowerCase().includes(q) ||
-    String(p.category || "").toLowerCase().includes(q)
+// LOGIN
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ if(busy) return;
+
+ setBusy(true);
+ clearMessage();
+
+ try{
+  const {error}=await db.auth.signInWithPassword({
+   email:$("email").value.trim(),
+   password:$("password").value
+  });
+
+  if(error) throw error;
+
+  $("password").value="";
+  await showDashboard();
+
+ }catch(error){
+  showMessage(
+   "Sign-in failed: "+error.message,
+   "error"
+  );
+ }finally{
+  setBusy(false);
+ }
+});
+
+// SAVE OR UPDATE PRODUCT
+$("productForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ if(busy) return;
+
+ if(!currentUser){
+  showMessage("Please sign in first.","error");
+  return;
+ }
+
+ const name=$("name").value.trim();
+ const price=Number($("price").value);
+ const imageUrl=$("imageUrl").value.trim();
+
+ if(!name || $("price").value==="" ||
+    !Number.isFinite(price) || price<0){
+  showMessage("Enter a valid name and price.","error");
+  return;
+ }
+
+ if(imageUrl && !/^https?:\/\//i.test(imageUrl)){
+  showMessage("Enter a valid HTTP or HTTPS image URL.","error");
+  return;
+ }
+
+ const product={
+  name,
+  category:$("category").value.trim()||null,
+  price,
+  image_url:imageUrl||null,
+  status:$("status").value
+ };
+
+ const id=$("productId").value;
+
+ setBusy(true);
+ clearMessage();
+
+ try{
+  const result=id
+   ? await db.from("products")
+      .update(product).eq("id",id).select()
+   : await db.from("products")
+      .insert(product).select();
+
+  if(result.error) throw result.error;
+
+  if(!result.data || result.data.length===0){
+   throw new Error(
+    "No product was returned. Check database permissions."
+   );
+  }
+
+  resetForm();
+
+  showMessage(
+   id?"Product updated successfully.":"Product added successfully.",
+   "success"
   );
 
-  if (!rows.length) {
-    $("products").textContent = allProducts.length
-      ? "No matching products." : "No products found.";
-    return;
-  }
+  await loadProducts();
 
-  $("products").innerHTML = `
-    <table>
-      <thead><tr>
-        <th>Name</th><th>Category</th><th>Price</th>
-        <th>Status</th><th>Actions</th>
-      </tr></thead>
-      <tbody>${rows.map(p => `
-        <tr>
-          <td>${escapeHTML(p.name)}</td>
-          <td>${escapeHTML(p.category || "—")}</td>
-          <td>${escapeHTML(formatPrice(p.price))}</td>
-          <td>${escapeHTML(p.status || "—")}</td>
-          <td><div class="actions">
-            <button class="secondary" data-edit="${escapeHTML(p.id)}">Edit</button>
-            <button class="danger" data-delete="${escapeHTML(p.id)}">Delete</button>
-          </div></td>
-        </tr>`).join("")}
-      </tbody>
-    </table>`;
-}
-
-function clearForm() {
-  $("productForm").reset();
-  $("productId").value = "";
-  $("formTitle").textContent = "Add product";
-  $("saveButton").textContent = "Save product";
-}
-
-function editProduct(id) {
-  const p = allProducts.find(item => String(item.id) === String(id));
-  if (!p) return;
-  $("productId").value = p.id;
-  $("name").value = p.name || "";
-  $("category").value = p.category || "";
-  $("price").value = p.price ?? "";
-  $("imageUrl").value = p.image_url || "";
-  $("status").value = p.status || "active";
-  $("formTitle").textContent = "Edit product";
-  $("saveButton").textContent = "Update product";
-  window.scrollTo({top: 0, behavior: "smooth"});
-}
-
-$("loginForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const {error} = await db.auth.signInWithPassword({
-    email: $("email").value.trim(),
-    password: $("password").value
-  });
-  if (error) {
-    message("Sign-in failed: " + error.message, true);
-    return;
-  }
-  await showDashboard();
+ }catch(error){
+  showMessage(
+   "Save failed: "+error.message+
+   " Check your Supabase table columns and RLS policies.",
+   "error"
+  );
+ }finally{
+  setBusy(false);
+ }
 });
 
-async function showDashboard() {
-  const {data: {session}} = await db.auth.getSession();
-  $("login").style.display = session ? "none" : "block";
-  $("dashboard").style.display = session ? "block" : "none";
-  if (session) await loadProducts();
-}
+// EDIT AND DELETE BUTTONS
+$("products").addEventListener("click",async e=>{
+ const button=e.target.closest("button");
 
-$("productForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  if (busy) return;
+ if(!button || busy) return;
+
+ if(button.dataset.edit){
+  editProduct(button.dataset.edit);
+  return;
+ }
+
+ if(button.dataset.delete){
+  const p=allProducts.find(
+   item=>String(item.id)===String(button.dataset.delete)
+  );
+
+  if(!p || !confirm(`Delete "${p.name}"? This cannot be undone.`)){
+   return;
+  }
+
   setBusy(true);
 
-  try {
-    const id = $("productId").value;
-    const product = {
-      name: $("name").value.trim(),
-      category: $("category").value.trim() || null,
-      price: Number($("price").value),
-      image_url: $("imageUrl").value.trim() || null,
-      status: $("status").value
-    };
+  try{
+   const {error}=await db
+    .from("products")
+    .delete()
+    .eq("id",button.dataset.delete);
 
-    if (!product.name || !Number.isFinite(product.price) || product.price < 0) {
-      message("Enter a product name and a valid price.", true);
-      return;
-    }
+   if(error) throw error;
 
-    // Never send secret/service-role keys from this page.
-    // Supabase RLS must authorize this user's write access.
-    const result = id
-      ? await db.from("products").update(product).eq("id", id).select()
-      : await db.from("products").insert({
-          id: crypto.randomUUID(), ...product
-        }).select();
+   showMessage("Product deleted successfully.","success");
+   await loadProducts();
 
-    if (result.error) {
-      message("Save failed: " + result.error.message +
-        ". Check your table columns and Supabase RLS policies.", true);
-      return;
-    }
-
-    clearForm();
-    message(id ? "Product updated." : "Product added.");
-    await loadProducts();
-  } finally {
-    setBusy(false);
+  }catch(error){
+   showMessage(
+    "Delete failed: "+error.message,
+    "error"
+   );
+  }finally{
+   setBusy(false);
   }
+ }
 });
 
-$("products").addEventListener("click", async e => {
-  const editId = e.target.dataset.edit;
-  const deleteId = e.target.dataset.delete;
+// OTHER CONTROLS
+$("imageUrl").addEventListener("input",updateImagePreview);
 
-  if (editId) editProduct(editId);
+$("search").addEventListener("input",renderProducts);
 
-  if (deleteId) {
-    const p = allProducts.find(item => String(item.id) === String(deleteId));
-    if (!p || !confirm(`Delete "${p.name}"? This cannot be undone.`)) return;
+$("statusFilter").addEventListener("change",renderProducts);
 
-    const {error} = await db.from("products").delete().eq("id", deleteId);
-    if (error) {
-      message("Delete failed: " + error.message, true);
-      return;
-    }
-    message("Product deleted.");
-    await loadProducts();
-  }
+$("cancelButton").addEventListener("click",()=>{
+ resetForm();
+ clearMessage();
 });
 
-$("cancelEdit").addEventListener("click", clearForm);
-$("refresh").addEventListener("click", loadProducts);
-$("search").addEventListener("input", renderProducts);
-
-$("logout").addEventListener("click", async () => {
-  const {error} = await db.auth.signOut();
-  if (error) {
-    message("Sign-out failed: " + error.message, true);
-    return;
-  }
-  clearForm();
-  await showDashboard();
+$("refreshButton").addEventListener("click",()=>{
+ if(currentUser && !busy) loadProducts();
 });
 
-db.auth.onAuthStateChange(() => {
-  setTimeout(() => showDashboard(), 0);
+$("logoutButton").addEventListener("click",async()=>{
+ if(busy) return;
+
+ const {error}=await db.auth.signOut();
+
+ if(error){
+  showMessage("Sign-out failed: "+error.message,"error");
+  return;
+ }
+
+ resetForm();
+ await showDashboard();
+ showMessage("You have signed out.","success");
 });
 
+// AUTH STATE
+db.auth.onAuthStateChange((event,session)=>{
+ currentUser=session?session.user:null;
+
+ if(event==="SIGNED_OUT"){
+  $("login").style.display="block";
+  $("dashboard").style.display="none";
+  allProducts=[];
+  updateStats();
+ }
+});
+
+// START
 showDashboard();
+
 </script>
 </body>
 </html>
