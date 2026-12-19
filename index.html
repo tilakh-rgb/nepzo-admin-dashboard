@@ -550,7 +550,9 @@
       try {
         const { data, error } = await db
           .from("products")
-          .select("id,name,category,price,image_url,status")
+          .
+.select('id,"Name",category_id,slug,description,price_npr,stock_quantity,status')
+
           .limit(500);
 
         if (error) {
