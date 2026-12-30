@@ -184,6 +184,20 @@ th{
  .stat{display:flex;justify-content:space-between;align-items:center}
  .stat-value{margin:0}
 }
+
+/* BULK IMAGE UPLOADER */
+.bulk-drop{border:2px dashed #b9d8ba;border-radius:16px;padding:22px;background:#fbfef9;text-align:center}
+.bulk-drop.drag{background:#eaf7e9;border-color:var(--green)}
+.bulk-preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:16px}
+.bulk-item{border:1px solid var(--line);border-radius:14px;padding:11px;min-width:0;background:#fff}
+.bulk-item img{width:100%;height:125px;object-fit:contain;background:#f5f8f3;border-radius:9px}
+.bulk-item strong{display:block;font-size:12px;overflow-wrap:anywhere;margin:8px 0}
+.bulk-item select{padding:9px;font-size:12px}
+.bulk-state{font-size:11px;margin-top:7px;font-weight:750}
+.bulk-state.ok{color:#18702a}.bulk-state.warn{color:#a15c00}.bulk-state.bad{color:var(--red)}
+.bulk-progress{width:100%;height:16px;margin-top:12px;accent-color:var(--green)}
+.bulk-summary{font-size:12px;color:var(--muted);margin-top:10px;white-space:pre-wrap}
+
 </style>
 </head>
 
@@ -777,6 +791,126 @@ db.auth.onAuthStateChange((event,session)=>{
   updateStats();
  }
 });
+
+
+// ADVANCED BULK PRODUCT IMAGE UPLOADER
+const bulkFilesInput=$("bulkFiles");
+const bulkPreview=$("bulkPreview");
+let bulkItems=[];
+let bulkBusy=false;
+
+function bulkNormalize(value){
+ return String(value||"").toLowerCase().normalize("NFKD")
+  .replace(/\.[a-z0-9]{2,5}$/i,"")
+  .replace(/[^a-z0-9]/g,"");
+}
+function bulkProductOptions(selectedId){
+ const options=[{id:"",name:"— Select matching product —"},...allProducts];
+ return options.map(p=>`<option value="${escapeHTML(p.id)}" ${String(p.id)===String(selectedId)?"selected":""}>${escapeHTML(p.name)}</option>`).join("");
+}
+function bulkFindProduct(fileName){
+ const key=bulkNormalize(fileName);
+ const found=allProducts.filter(p=>bulkNormalize(p.name)===key);
+ return found.length===1?found[0].id:"";
+}
+function bulkRender(){
+ bulkPreview.innerHTML="";
+ let matched=0;
+ bulkItems.forEach((item,index)=>{
+  if(item.productId) matched++;
+  const card=document.createElement("article");
+  card.className="bulk-item";
+  const img=document.createElement("img");
+  img.src=item.previewUrl; img.alt=item.file.name;
+  const filename=document.createElement("strong");
+  filename.textContent=item.file.name;
+  const size=document.createElement("div");
+  size.className="field-help";
+  size.textContent=(item.file.size/1024/1024).toFixed(2)+" MB";
+  const select=document.createElement("select");
+  select.setAttribute("aria-label","Choose product for "+item.file.name);
+  select.innerHTML=bulkProductOptions(item.productId);
+  select.addEventListener("change",()=>{
+   item.productId=select.value;
+   bulkRender();
+  });
+  const state=document.createElement("div");
+  state.className="bulk-state "+(item.productId?"ok":"warn");
+  state.textContent=item.productId?"Product matched — ready":"Choose a product manually";
+  card.append(img,filename,size,select,state);
+  bulkPreview.append(card);
+ });
+ $("bulkCounts").textContent=`${bulkItems.length} photo(s) selected · ${matched} matched · ${bulkItems.length-matched} need matching`;
+ $("bulkUpload").disabled=bulkBusy||matched===0;
+}
+function bulkAddFiles(files){
+ const accepted=Array.from(files||[]).filter(f=>f.type.startsWith("image/"));
+ const rejected=(files?.length||0)-accepted.length;
+ accepted.forEach(file=>{
+  const match=bulkFindProduct(file.name);
+  bulkItems.push({file,productId:match,previewUrl:URL.createObjectURL(file)});
+ });
+ if(rejected) showMessage(`${rejected} non-image file(s) were skipped.`,"info");
+ bulkRender();
+}
+bulkFilesInput.addEventListener("change",e=>bulkAddFiles(e.target.files));
+$("bulkDrop").addEventListener("dragover",e=>{e.preventDefault();$("bulkDrop").classList.add("drag");});
+$("bulkDrop").addEventListener("dragleave",()=> $("bulkDrop").classList.remove("drag"));
+$("bulkDrop").addEventListener("drop",e=>{
+ e.preventDefault();$("bulkDrop").classList.remove("drag");bulkAddFiles(e.dataTransfer.files);
+});
+$("bulkClear").addEventListener("click",()=>{
+ bulkItems.forEach(x=>URL.revokeObjectURL(x.previewUrl));
+ bulkItems=[];bulkFilesInput.value="";bulkRender();
+ $("bulkProgressArea").style.display="none";
+});
+$("bulkReload").addEventListener("click",async()=>{
+ if(bulkBusy)return;
+ await loadProducts();bulkItems.forEach(x=>{if(!x.productId)x.productId=bulkFindProduct(x.file.name);});bulkRender();
+});
+$("bulkUpload").addEventListener("click",async()=>{
+ if(bulkBusy||!currentUser)return;
+ const ready=bulkItems.filter(x=>x.productId);
+ if(!ready.length){showMessage("Select a product for at least one photo.","error");return;}
+ const ids=ready.map(x=>String(x.productId));
+ if(new Set(ids).size!==ids.length){
+  showMessage("Two selected photos are assigned to the same product. Please assign only one photo per product in this batch.","error");return;
+ }
+ if(!confirm(`Upload ${ready.length} photo(s) and replace the selected products' current image URLs?`))return;
+ bulkBusy=true;$("bulkUpload").disabled=true;$("bulkClear").disabled=true;$("bulkReload").disabled=true;
+ $("bulkProgressArea").style.display="block";$("bulkProgress").value=0;
+ const failures=[];let succeeded=0;
+ for(let i=0;i<ready.length;i++){
+  const item=ready[i];
+  const product=allProducts.find(p=>String(p.id)===String(item.productId));
+  try{
+   if(!product)throw new Error("Selected product is no longer in the product list. Refresh matches.");
+   const extension=(item.file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8)||"jpg";
+   const safeName=bulkNormalize(product.name).slice(0,70)||"product";
+   const path=`bulk/${safeName}-${String(product.id).replace(/[^a-zA-Z0-9_-]/g,"")}-${Date.now()}-${i}.${extension}`;
+   const {error:uploadError}=await db.storage.from("product-images").upload(path,item.file,{
+    upsert:false,contentType:item.file.type||"application/octet-stream",cacheControl:"3600"
+   });
+   if(uploadError)throw uploadError;
+   const {data:{publicUrl}}=db.storage.from("product-images").getPublicUrl(path);
+   const {data:updateRows,error:updateError}=await db.from("products")
+    .update({image_url:publicUrl}).eq("id",product.id).select("id");
+   if(updateError)throw updateError;
+   if(!updateRows||updateRows.length===0)throw new Error("Image uploaded, but product update was blocked or no product matched. Check products table UPDATE RLS policy.");
+   succeeded++;
+  }catch(err){failures.push(`${item.file.name}: ${err.message||String(err)}`);}
+  $("bulkProgress").value=Math.round((i+1)/ready.length*100);
+  $("bulkProgressText").textContent=`Processed ${i+1}/${ready.length} · ${succeeded} updated · ${failures.length} failed`;
+ }
+ bulkBusy=false;$("bulkClear").disabled=false;$("bulkReload").disabled=false;
+ bulkRender();
+ await loadProducts();
+ const summary=`Bulk upload finished: ${succeeded} product photo(s) updated; ${failures.length} failed.`+
+  (failures.length?"\n\n"+failures.join("\n"):"");
+ $("bulkProgressText").textContent=summary;
+ showMessage(summary,failures.length?"error":"success");
+});
+
 
 // START
 showDashboard();
