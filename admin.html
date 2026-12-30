@@ -335,6 +335,46 @@ th{
   </form>
  </section>
 
+ <!-- BULK PRODUCT IMAGE UPLOADER -->
+ <section class="card" id="bulkUploader">
+  <div class="card-head">
+   <div>
+    <div class="eyebrow">FAST CATALOGUE IMAGE SETUP</div>
+    <h2 style="margin-top:5px">Bulk upload product photos</h2>
+    <p class="sub">Choose up to hundreds of product photos at once. Match each photo to a product, then upload them together.</p>
+   </div>
+  </div>
+
+  <div class="bulk-drop" id="bulkDrop">
+   <div style="font-size:32px;margin-bottom:8px">📸</div>
+   <strong>Drag and drop your product photos here</strong>
+   <p class="sub">Or choose multiple images from your computer. JPG, PNG, WEBP and GIF are supported.</p>
+   <label for="bulkFiles" class="btn" style="display:inline-block;margin:8px auto 0">Choose multiple photos</label>
+   <input id="bulkFiles" type="file" accept="image/*" multiple style="display:none">
+  </div>
+
+  <div class="field-help" style="margin-top:12px">
+   Best results: name each image exactly like its product, for example <strong>Sugar 1kg.jpg</strong> for the product <strong>Sugar 1kg</strong>. Matching ignores spaces, hyphens, underscores and capital letters. You can manually select a product for unmatched photos.
+  </div>
+
+  <div class="toolbar" style="margin-top:16px">
+   <div id="bulkCounts" class="sub">No photos selected yet.</div>
+   <div class="actions">
+    <button class="btn btn-soft" id="bulkReload" type="button">↻ Refresh product matches</button>
+    <button class="btn btn-soft" id="bulkClear" type="button">Clear selection</button>
+    <button class="btn" id="bulkUpload" type="button" disabled>Upload matched photos</button>
+   </div>
+  </div>
+
+  <div id="bulkProgressArea" style="display:none;margin-top:14px">
+   <label for="bulkProgress">Upload progress</label>
+   <progress id="bulkProgress" class="bulk-progress" value="0" max="100"></progress>
+   <div id="bulkProgressText" class="bulk-summary" aria-live="polite"></div>
+  </div>
+
+  <div id="bulkPreview" class="bulk-preview"></div>
+ </section>
+
  <!-- PRODUCT LIST -->
  <section class="card">
   <div class="eyebrow">YOUR INVENTORY</div>
@@ -844,13 +884,21 @@ function bulkRender(){
  $("bulkUpload").disabled=bulkBusy||matched===0;
 }
 function bulkAddFiles(files){
- const accepted=Array.from(files||[]).filter(f=>f.type.startsWith("image/"));
- const rejected=(files?.length||0)-accepted.length;
+ const incoming=Array.from(files||[]);
+ const accepted=incoming.filter(f=>f.type.startsWith("image/"));
+ const rejected=incoming.length-accepted.length;
+ const existing=new Set(bulkItems.map(x=>`${x.file.name}::${x.file.size}::${x.file.lastModified}`));
+ let duplicates=0;
  accepted.forEach(file=>{
+  const signature=`${file.name}::${file.size}::${file.lastModified}`;
+  if(existing.has(signature)){duplicates++;return;}
+  existing.add(signature);
   const match=bulkFindProduct(file.name);
   bulkItems.push({file,productId:match,previewUrl:URL.createObjectURL(file)});
  });
- if(rejected) showMessage(`${rejected} non-image file(s) were skipped.`,"info");
+ if(rejected||duplicates){
+  showMessage(`${rejected} non-image file(s) skipped. ${duplicates} duplicate file(s) ignored.`,"info");
+ }
  bulkRender();
 }
 bulkFilesInput.addEventListener("change",e=>bulkAddFiles(e.target.files));
@@ -872,6 +920,11 @@ $("bulkUpload").addEventListener("click",async()=>{
  if(bulkBusy||!currentUser)return;
  const ready=bulkItems.filter(x=>x.productId);
  if(!ready.length){showMessage("Select a product for at least one photo.","error");return;}
+ const tooLarge=ready.filter(x=>x.file.size>20*1024*1024);
+ if(tooLarge.length){
+  showMessage(`${tooLarge.length} selected photo(s) are larger than 20 MB. Resize those images and add them again.`, "error");
+  return;
+ }
  const ids=ready.map(x=>String(x.productId));
  if(new Set(ids).size!==ids.length){
   showMessage("Two selected photos are assigned to the same product. Please assign only one photo per product in this batch.","error");return;
