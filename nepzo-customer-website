@@ -1,0 +1,211 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0C831F">
+  <meta name="description" content="Shop groceries, electronics, fashion and everyday essentials with NEPZO Nepal.">
+  <title>NEPZO — Online Shopping Nepal</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{--green:#0c831f;--green-dark:#086b1a;--green-soft:#e8f5e9;--ink:#18221b;--muted:#66736a;--line:#e7ece8;--bg:#f7faf7;--white:#fff;--orange:#ff8a00;--shadow:0 8px 28px #15351b0c}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,Helvetica,sans-serif}button,input{font:inherit}button{cursor:pointer}
+    .topline{background:var(--green-dark);color:#fff;text-align:center;padding:8px 12px;font-size:12px;font-weight:700;letter-spacing:.2px}
+    header{background:#fff;position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line)}
+    .head{max-width:1220px;margin:auto;padding:14px 20px;display:grid;grid-template-columns:190px minmax(220px,1fr) auto;gap:22px;align-items:center}
+    .logo{font-size:30px;line-height:1;font-weight:950;letter-spacing:-1.8px;color:var(--green);text-decoration:none}.logo span{color:#f59e0b}
+    .delivery{font-size:12px;color:var(--muted);margin-top:5px}.delivery b{display:block;color:var(--ink);font-size:14px;margin-bottom:2px}
+    .search{display:flex;background:#f3f6f3;border:1px solid #e9eee9;border-radius:12px;overflow:hidden;height:48px}.search input{border:0;outline:0;background:transparent;flex:1;min-width:0;padding:0 15px}.search button{border:0;background:transparent;padding:0 15px;color:var(--green);font-size:20px}
+    .head-actions{display:flex;align-items:center;gap:10px}.plain{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-weight:700;color:var(--ink)}.cart-btn{background:var(--green);color:#fff;border:0;border-radius:10px;padding:12px 15px;font-weight:800;white-space:nowrap}.cart-btn:hover,.primary:hover{background:var(--green-dark)}
+    nav{max-width:1220px;margin:auto;padding:0 20px 12px;display:flex;gap:23px;overflow:auto;white-space:nowrap}nav a{font-size:13px;text-decoration:none;color:#4d5b50;font-weight:700}nav a:hover{color:var(--green)}
+    main{max-width:1220px;margin:22px auto;padding:0 20px 60px}.hero{display:grid;grid-template-columns:1.1fr .9fr;min-height:300px;border-radius:22px;overflow:hidden;background:linear-gradient(115deg,#e4f5df,#f5fae9 65%,#fff2d7);box-shadow:var(--shadow)}
+    .hero-copy{padding:45px 48px;align-self:center}.eyebrow{color:var(--green);font-size:12px;font-weight:900;letter-spacing:1.4px}.hero h1{font-size:clamp(32px,4vw,52px);line-height:1.04;letter-spacing:-1.8px;margin:12px 0}.hero p{color:#526451;line-height:1.6;max-width:440px;margin:0 0 22px}.primary{border:0;border-radius:10px;background:var(--green);color:#fff;padding:13px 19px;font-weight:800}.hero-art{min-height:260px;background:url('https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=85') center/cover;position:relative}.hero-art:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#e9f6e4aa,transparent 45%)}
+    .benefits{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 30px}.benefit{background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px;display:flex;align-items:center;gap:11px}.benefit .emoji{font-size:24px}.benefit b{display:block;font-size:13px}.benefit small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+    .section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:30px 0 15px}.section-head h2{font-size:23px;letter-spacing:-.5px;margin:0}.section-head p{color:var(--muted);font-size:12px;margin:5px 0 0}
+    .categories{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}.category{border:1px solid var(--line);background:#fff;border-radius:14px;padding:17px 8px;text-align:center;color:var(--ink);font-weight:800;font-size:12px}.category:hover,.category.active{border-color:#8ccf94;background:var(--green-soft);color:var(--green)}.category .cat-icon{display:block;font-size:28px;margin-bottom:8px}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 14px}.toolbar select{border:1px solid var(--line);border-radius:9px;padding:10px;background:#fff;color:var(--ink)}
+    .products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.product{background:#fff;border:1px solid var(--line);border-radius:15px;overflow:hidden;display:flex;flex-direction:column;min-width:0;transition:transform .15s,box-shadow .15s}.product:hover{transform:translateY(-2px);box-shadow:var(--shadow)}.photo{height:175px;background:#f3f6f3;display:grid;place-items:center;overflow:hidden}.photo img{width:100%;height:100%;object-fit:cover}.no-photo{font-size:43px}.p-body{padding:13px;display:flex;flex-direction:column;flex:1}.p-name{font-size:14px;font-weight:800;line-height:1.35;min-height:38px}.p-category{font-size:11px;color:var(--muted);margin:5px 0 12px}.p-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}.price{font-weight:900;font-size:15px}.add{border:1px solid var(--green);background:#f0faf1;color:var(--green);border-radius:8px;padding:8px 13px;font-size:12px;font-weight:900}.add:hover{background:var(--green);color:#fff}.stock-note{font-size:11px;color:var(--muted);margin-top:8px}
+    .empty{grid-column:1/-1;text-align:center;background:#fff;border:1px dashed #cdd8cf;border-radius:14px;padding:40px 15px;color:var(--muted)}.loading{padding:35px;text-align:center;color:var(--muted);grid-column:1/-1}
+    .promo{margin-top:30px;border-radius:17px;padding:24px 28px;background:#eaf6e8;display:flex;justify-content:space-between;align-items:center;gap:15px}.promo h3{margin:0 0 6px;font-size:20px}.promo p{margin:0;color:var(--muted);font-size:13px}
+    footer{background:#102c17;color:#dce9de;padding:34px 20px}.foot{max-width:1220px;margin:auto;display:flex;justify-content:space-between;gap:25px;flex-wrap:wrap}.foot .logo{color:#fff}.foot p{font-size:12px;color:#b9cbbb;line-height:1.7}.foot a{color:#fff;text-decoration:none}
+    .overlay{display:none;position:fixed;inset:0;background:#10201480;z-index:40}.overlay.show{display:block}.drawer{position:absolute;right:0;top:0;height:100%;width:min(440px,100%);background:#fff;padding:22px;display:flex;flex-direction:column;box-shadow:-10px 0 35px #0002}.drawer-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:15px}.drawer-head h2{margin:0}.close{background:#f1f5f1;border:0;border-radius:8px;padding:8px 11px}.cart-items{overflow:auto;flex:1;padding:10px 0}.cart-line{display:grid;grid-template-columns:1fr auto;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}.cart-line b{font-size:13px}.cart-line small{display:block;color:var(--muted);margin-top:4px}.qty{display:flex;align-items:center;gap:8px}.qty button{border:1px solid var(--line);background:#fff;border-radius:7px;width:27px;height:27px}.cart-total{border-top:1px solid var(--line);padding-top:15px}.total-row{display:flex;justify-content:space-between;font-weight:900;margin-bottom:14px}.checkout{width:100%}
+    .modal{display:none;position:fixed;inset:0;background:#10201499;z-index:50;place-items:center;padding:15px}.modal.show{display:grid}.modal-box{width:min(500px,100%);background:#fff;border-radius:16px;padding:22px}.modal-box h2{margin:0 0 8px}.modal-box p{font-size:13px;color:var(--muted);line-height:1.5}.field{margin:12px 0}.field label{display:block;font-size:12px;font-weight:800;margin-bottom:6px}.field input,.field textarea{width:100%;border:1px solid #dce5dd;border-radius:8px;padding:11px}.field textarea{min-height:75px;resize:vertical}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
+    @media(max-width:850px){.head{grid-template-columns:150px 1fr auto;gap:12px}.delivery{display:none}.products{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-copy{padding:32px}.categories{grid-template-columns:repeat(3,1fr)}}
+    @media(max-width:600px){.topline{font-size:10px}.head{grid-template-columns:1fr auto;padding:12px;gap:10px}.logo{font-size:27px}.search{grid-column:1/-1;grid-row:2;height:44px}.head-actions .plain{display:none}.head-actions .cart-btn{padding:10px 12px}nav{padding:0 13px 11px;gap:18px}main{padding:0 12px 40px;margin-top:13px}.hero{grid-template-columns:1fr}.hero-copy{padding:28px 23px}.hero-art{min-height:155px;order:-1;background-position:center 48%}.hero h1{font-size:37px}.benefits{grid-template-columns:1fr;gap:8px;margin:12px 0 24px}.benefit{padding:11px}.categories{grid-template-columns:repeat(3,1fr);gap:8px}.category{padding:13px 4px}.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.photo{height:135px}.p-body{padding:10px}.p-name{font-size:12px;min-height:34px}.price{font-size:13px}.add{padding:7px 9px}.section-head h2{font-size:20px}.promo{padding:19px;align-items:flex-start;flex-direction:column}.toolbar{align-items:flex-start;flex-direction:column}.foot{display:block}}
+  </style>
+</head>
+<body>
+  <div class="topline">💚 NEPZO — Your everyday shopping destination in Nepal</div>
+  <header>
+    <div class="head">
+      <div>
+        <a class="logo" href="#">NEP<span>ZO</span></a>
+        <div class="delivery"><b>📍 Delivering across Nepal</b>Good things. Better prices.</div>
+      </div>
+      <form class="search" id="searchForm">
+        <input id="searchInput" type="search" placeholder="Search products, brands and more..." aria-label="Search products">
+        <button type="submit" aria-label="Search">⌕</button>
+      </form>
+      <div class="head-actions"><button class="plain" onclick="document.getElementById('productsSection').scrollIntoView()">Explore</button><button class="cart-btn" id="openCart">🛒 Cart <span id="cartCount">0</span></button></div>
+    </div>
+    <nav><a href="#home">Home</a><a href="#categories">Categories</a><a href="#productsSection">All products</a><a href="#deals">Today’s picks</a><a href="#why">Why NEPZO</a><a href="#contact">Contact</a></nav>
+  </header>
+
+  <main id="home">
+    <section class="hero">
+      <div class="hero-copy"><div class="eyebrow">WELCOME TO NEPZO</div><h1>Good things.<br>Better prices.</h1><p>Everyday essentials, groceries and more — discover a simpler way to shop from the comfort of your home.</p><button class="primary" onclick="document.getElementById('productsSection').scrollIntoView({behavior:'smooth'})">Start shopping →</button></div>
+      <div class="hero-art" role="img" aria-label="Fresh groceries"></div>
+    </section>
+    <section class="benefits" id="why">
+      <div class="benefit"><span class="emoji">🛍️</span><div><b>Easy shopping</b><small>Find everyday essentials in one place</small></div></div>
+      <div class="benefit"><span class="emoji">🚚</span><div><b>Delivery across Nepal</b><small>Delivery details confirmed with your order</small></div></div>
+      <div class="benefit"><span class="emoji">🇳🇵</span><div><b>Made for Nepal</b><small>Prices displayed in Nepalese rupees</small></div></div>
+    </section>
+    <section id="categories">
+      <div class="section-head"><div><h2>Shop by category</h2><p>Explore the things you need every day.</p></div></div>
+      <div class="categories" id="categoryList">
+        <button class="category active" data-category="all"><span class="cat-icon">🛒</span>All items</button>
+        <button class="category" data-category="groceries"><span class="cat-icon">🥦</span>Groceries</button>
+        <button class="category" data-category="electronics"><span class="cat-icon">🎧</span>Electronics</button>
+        <button class="category" data-category="fashion"><span class="cat-icon">👕</span>Fashion</button>
+        <button class="category" data-category="lifestyle"><span class="cat-icon">✨</span>Lifestyle</button>
+        <button class="category" data-category="home"><span class="cat-icon">🏠</span>Home</button>
+      </div>
+    </section>
+    <section id="productsSection">
+      <div class="section-head"><div><h2>Popular products</h2><p>Fresh finds and everyday favourites.</p></div></div>
+      <div class="toolbar"><span id="resultCount" style="font-size:12px;color:var(--muted)">Loading products…</span><select id="sortSelect" aria-label="Sort products"><option value="featured">Sort: Featured</option><option value="low">Price: Low to high</option><option value="high">Price: High to low</option><option value="az">Name: A to Z</option></select></div>
+      <div class="products" id="productGrid"><div class="loading">Loading NEPZO products…</div></div>
+    </section>
+    <section class="promo" id="deals"><div><h3>Everyday essentials, all in one place.</h3><p>Discover useful products for your home, family and daily routine.</p></div><button class="primary" onclick="document.getElementById('productsSection').scrollIntoView({behavior:'smooth'})">Explore products</button></section>
+  </main>
+
+  <footer id="contact"><div class="foot"><div><a class="logo" href="#">NEP<span>ZO</span></a><p>Your everyday shopping destination in Nepal.<br>Shopping made simpler, one order at a time.</p></div><div><b>Contact NEPZO</b><p>Email: <a href="mailto:Nepzoo16@gmail.com">Nepzoo16@gmail.com</a><br>For product and delivery enquiries, contact our team.</p></div><div><b>Shopping in Nepal</b><p>Prices shown in NPR (Rs.)<br>© <span id="year"></span> NEPZO. All rights reserved.</p></div></div></footer>
+
+  <div class="overlay" id="cartOverlay" aria-hidden="true"><aside class="drawer" role="dialog" aria-modal="true" aria-label="Shopping cart"><div class="drawer-head"><h2>Your cart</h2><button class="close" id="closeCart">✕</button></div><div class="cart-items" id="cartItems"></div><div class="cart-total"><div class="total-row"><span>Subtotal</span><span id="cartTotal">Rs. 0</span></div><button class="primary checkout" id="checkoutBtn">Continue to checkout</button><p style="font-size:11px;color:var(--muted);margin:9px 0 0">Delivery charges and availability will be confirmed by NEPZO.</p></div></aside></div>
+
+  <div class="modal" id="checkoutModal"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle"><h2 id="checkoutTitle">Order enquiry</h2><p>Enter your details. Your email app will open with your cart and delivery request ready to send to NEPZO.</p><form id="checkoutForm"><div class="field"><label for="customerName">Your name *</label><input id="customerName" required maxlength="100"></div><div class="field"><label for="customerPhone">Phone number *</label><input id="customerPhone" required inputmode="tel" maxlength="30"></div><div class="field"><label for="customerAddress">Delivery address in Nepal *</label><textarea id="customerAddress" required maxlength="500"></textarea></div><div class="modal-actions"><button type="button" class="plain" id="cancelCheckout">Cancel</button><button class="primary" type="submit">Prepare order email</button></div></form></div></div>
+
+<script>
+"use strict";
+// Public browser key only. Never put a Supabase service-role secret in this file.
+const SUPABASE_URL = "https://cxstasphtdbxsuccmtzi.supabase.co";
+const SUPABASE_KEY = "sb_publishable_vMDpnglveAxIvlRSTuePjg_mFj87Eg0";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const state = { products: [], cart: {}, category: "all", query: "" };
+const $ = id => document.getElementById(id);
+const money = value => "Rs. " + Number(value || 0).toLocaleString("en-NP", {maximumFractionDigits:2});
+const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const first = (obj, keys, fallback="") => { for (const k of keys) if (obj[k] !== undefined && obj[k] !== null && obj[k] !== "") return obj[k]; return fallback; };
+function normalize(row) {
+  return {
+    id: first(row, ["id","product_id"], ""),
+    name: String(first(row, ["name","Name","product_name","title"], "Unnamed product")),
+    category: String(first(row, ["category","category_name","Category","category_id"], "Everyday essentials")),
+    price: Number(first(row, ["price","price_npr","selling_price","Price"], 0)),
+    image: String(first(row, ["image_url","image","photo_url","Image"], "")),
+    description: String(first(row, ["description","Description"], "")),
+    status: String(first(row, ["status","Status"], "active")).toLowerCase(),
+    stock: first(row, ["stock_quantity","stock","quantity"], null)
+  };
+}
+function productEmoji(category) {
+  const c = category.toLowerCase();
+  if (/fruit|veget|grocery|food|drink|snack/.test(c)) return "🥬";
+  if (/electronic|phone|computer|audio/.test(c)) return "🎧";
+  if (/fashion|cloth|wear|shoe/.test(c)) return "👕";
+  if (/home|kitchen|house/.test(c)) return "🏠";
+  return "🛍️";
+}
+async function loadProducts() {
+  $("productGrid").innerHTML = '<div class="loading">Loading NEPZO products…</div>';
+  try {
+    const {data, error} = await db.from("products").select("*").limit(500);
+    if (error) throw error;
+    state.products = (data || []).map(normalize).filter(p => p.status !== "inactive");
+    renderProducts();
+  } catch (err) {
+    $("productGrid").innerHTML = '<div class="empty"><b>Products could not be loaded.</b><br><br>Please check that the Supabase products table allows public read access (SELECT) for active products.<br><small>'+safe(err.message || "Connection error")+'</small></div>';
+    $("resultCount").textContent = "Unable to load products";
+  }
+}
+function renderProducts() {
+  let list = state.products.filter(p => {
+    const hay = (p.name+" "+p.category+" "+p.description).toLowerCase();
+    const queryMatch = hay.includes(state.query);
+    const categoryMatch = state.category === "all" || p.category.toLowerCase().includes(state.category);
+    return queryMatch && categoryMatch;
+  });
+  const sort = $("sortSelect").value;
+  if (sort === "low") list.sort((a,b)=>a.price-b.price);
+  if (sort === "high") list.sort((a,b)=>b.price-a.price);
+  if (sort === "az") list.sort((a,b)=>a.name.localeCompare(b.name));
+  $("resultCount").textContent = list.length + (list.length === 1 ? " product" : " products");
+  if (!list.length) {
+    $("productGrid").innerHTML = '<div class="empty"><div style="font-size:34px;margin-bottom:8px">🛍️</div><b>No products found</b><br>Try another search or category.</div>';
+    return;
+  }
+  $("productGrid").innerHTML = list.map(p => {
+    const image = /^https?:\/\//i.test(p.image) ? `<img src="${safe(p.image)}" alt="${safe(p.name)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=&quot;no-photo&quot;>🛍️</span>'">` : `<span class="no-photo">${productEmoji(p.category)}</span>`;
+    const unavailable = p.stock !== null && Number(p.stock) <= 0;
+    return `<article class="product"><div class="photo">${image}</div><div class="p-body"><div class="p-name">${safe(p.name)}</div><div class="p-category">${safe(p.category)}</div><div class="p-bottom"><span class="price">${money(p.price)}</span><button class="add" data-add="${safe(p.id)}" ${unavailable?"disabled":""}>${unavailable?"Sold out":"ADD +"}</button></div>${p.stock !== null && !unavailable ? `<div class="stock-note">${safe(p.stock)} available</div>` : ""}</div></article>`;
+  }).join("");
+}
+function cartEntries() {
+  return Object.entries(state.cart).map(([id,qty])=>({product:state.products.find(p=>String(p.id)===id),qty})).filter(x=>x.product);
+}
+function updateCart() {
+  const entries = cartEntries();
+  const count = entries.reduce((s,x)=>s+x.qty,0);
+  const total = entries.reduce((s,x)=>s+x.product.price*x.qty,0);
+  $("cartCount").textContent = count;
+  $("cartTotal").textContent = money(total);
+  $("cartItems").innerHTML = entries.length ? entries.map(({product:p,qty})=>`<div class="cart-line"><div><b>${safe(p.name)}</b><small>${money(p.price)} each</small></div><div class="qty"><button data-minus="${safe(p.id)}" aria-label="Decrease quantity">−</button><b>${qty}</b><button data-plus="${safe(p.id)}" aria-label="Increase quantity">+</button></div></div>`).join("") : '<div class="empty">Your cart is empty.<br>Add a few products to get started.</div>';
+}
+function addToCart(id) {
+  const p = state.products.find(x=>String(x.id)===String(id));
+  if (!p) return;
+  state.cart[id] = (state.cart[id] || 0) + 1;
+  updateCart();
+}
+$("productGrid").addEventListener("click", e => { const b=e.target.closest("[data-add]"); if(b) addToCart(b.dataset.add); });
+$("cartItems").addEventListener("click", e => {
+  const plus=e.target.closest("[data-plus]"), minus=e.target.closest("[data-minus]");
+  if(plus) state.cart[plus.dataset.plus]=(state.cart[plus.dataset.plus]||0)+1;
+  if(minus){const id=minus.dataset.minus;state.cart[id]=(state.cart[id]||0)-1;if(state.cart[id]<=0)delete state.cart[id];}
+  updateCart();
+});
+$("openCart").onclick=()=>{$("cartOverlay").classList.add("show");$("cartOverlay").setAttribute("aria-hidden","false");};
+function closeCart(){$("cartOverlay").classList.remove("show");$("cartOverlay").setAttribute("aria-hidden","true");}
+$("closeCart").onclick=closeCart;
+$("cartOverlay").addEventListener("click",e=>{if(e.target===$("cartOverlay"))closeCart();});
+$("categoryList").addEventListener("click",e=>{
+  const b=e.target.closest("[data-category]");if(!b)return;
+  state.category=b.dataset.category;
+  document.querySelectorAll(".category").forEach(x=>x.classList.toggle("active",x===b));
+  renderProducts();
+});
+$("searchForm").addEventListener("submit",e=>{e.preventDefault();state.query=$("searchInput").value.trim().toLowerCase();renderProducts();$("productsSection").scrollIntoView({behavior:"smooth"});});
+$("searchInput").addEventListener("input",()=>{state.query=$("searchInput").value.trim().toLowerCase();renderProducts();});
+$("sortSelect").addEventListener("change",renderProducts);
+$("checkoutBtn").onclick=()=>{
+  if(!cartEntries().length){alert("Your cart is empty.");return;}
+  closeCart();$("checkoutModal").classList.add("show");
+};
+$("cancelCheckout").onclick=()=>$("checkoutModal").classList.remove("show");
+$("checkoutModal").addEventListener("click",e=>{if(e.target===$("checkoutModal"))$("checkoutModal").classList.remove("show");});
+$("checkoutForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const entries=cartEntries();
+  const lines=entries.map(({product:p,qty})=>`${p.name} x ${qty} — ${money(p.price*qty)}`).join("\n");
+  const total=entries.reduce((s,x)=>s+x.product.price*x.qty,0);
+  const body=`NEPZO order enquiry\n\nName: ${$("customerName").value.trim()}\nPhone: ${$("customerPhone").value.trim()}\nDelivery address: ${$("customerAddress").value.trim()}\n\nItems:\n${lines}\n\nSubtotal: ${money(total)}\n\nPlease confirm product availability, delivery charges and payment options.`;
+  window.location.href="mailto:Nepzoo16@gmail.com?subject="+encodeURIComponent("NEPZO order enquiry")+"&body="+encodeURIComponent(body);
+  $("checkoutModal").classList.remove("show");
+});
+$("year").textContent=new Date().getFullYear();
+loadProducts();
+</script>
+</body>
+</html>
